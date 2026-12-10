@@ -1,13 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
-
-function Dashboard() {
-  return <h2 style={{ padding: 16 }}>User Dashboard (coming soon)</h2>;
-}
-
-function Admin() {
-  return <h2 style={{ padding: 16 }}>Admin Dashboard (coming soon)</h2>;
-}
+import Dashboard from './pages/Dashboard';
+import ProtectedRoute from './components/ProtectedRoute';
 
 export default function App() {
   return (
@@ -15,8 +9,14 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/login" />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/admin" element={<Admin />} />
+        <Route
+          path="/dashboard"
+          element={<ProtectedRoute><Dashboard /></ProtectedRoute>}
+        />
+        <Route
+          path="/admin"
+          element={<ProtectedRoute requiredRole="admin"><Dashboard /></ProtectedRoute>}
+        />
       </Routes>
     </BrowserRouter>
   );
