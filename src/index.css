@@ -109,3 +109,33 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* Responsive fixes */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+  min-width: 0;
+  font-family: inherit;
+}
+
+h1,
+h2,
+p,
+span {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  #root {
+    border-inline: none;
+    padding: 0 8px;
+  }
+}
