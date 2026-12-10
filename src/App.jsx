@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import Tasks from './pages/Tasks';
 import ProtectedRoute from './components/ProtectedRoute';
 
 export default function App() {
@@ -16,6 +17,10 @@ export default function App() {
         <Route
           path="/admin"
           element={<ProtectedRoute requiredRole="admin"><Dashboard /></ProtectedRoute>}
+        />
+        <Route
+          path="/tasks"
+          element={<ProtectedRoute><Tasks /></ProtectedRoute>}
         />
       </Routes>
     </BrowserRouter>

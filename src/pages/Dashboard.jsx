@@ -60,6 +60,8 @@ export default function Dashboard() {
 
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
+      <p><Link to="/tasks">Go to Tasks</Link></p>
+
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginTop: 16 }}>
         <div style={{ border: '1px solid #ddd', borderRadius: 8, padding: 16 }}>
           <div style={{ fontSize: 28, fontWeight: 700 }}>{total}</div>
