@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
 const EMPTY = {
@@ -12,18 +11,38 @@ const EMPTY = {
   category_id: '',
 };
 
+const STATUS_LABEL = {
+  pending: 'Pending',
+  in_progress: 'In Progress',
+  done: 'Done',
+  cancelled: 'Cancelled',
+};
+
 export default function Tasks() {
   const [tasks, setTasks] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [categories, setCategories] = useState([]);
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [deptFilter, setDeptFilter] = useState('all');
+
+  const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [formError, setFormError] = useState('');
+  const [toast, setToast] = useState('');
+
+  function showToast(msg) {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3000);
+  }
 
   async function loadTasks() {
     setLoading(true);
@@ -34,10 +53,12 @@ export default function Tasks() {
 
     if (search.trim()) query = query.ilike('title', `%${search.trim()}%`);
     if (statusFilter !== 'all') query = query.eq('status', statusFilter);
+    if (priorityFilter !== 'all') query = query.eq('priority', priorityFilter);
+    if (deptFilter !== 'all') query = query.eq('department_id', Number(deptFilter));
 
     const { data, error } = await query;
     if (error) setError(error.message);
-    else setTasks(data);
+    else { setTasks(data); setError(''); }
     setLoading(false);
   }
 
@@ -54,19 +75,51 @@ export default function Tasks() {
   useEffect(() => {
     loadTasks();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, statusFilter]);
+  }, [search, statusFilter, priorityFilter, deptFilter]);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
+  function openAdd() {
+    setEditingId(null);
+    setForm(EMPTY);
+    setFormError('');
+    setModalOpen(true);
+  }
+
+  function openEdit(task) {
+    setEditingId(task.id);
+    setForm({
+      title: task.title,
+      description: task.description ?? '',
+      status: task.status,
+      priority: task.priority,
+      due_date: task.due_date ?? '',
+      department_id: task.department_id ?? '',
+      category_id: task.category_id ?? '',
+    });
+    setFormError('');
+    setModalOpen(true);
+  }
+
+  function closeModal() {
+    setModalOpen(false);
+    setEditingId(null);
+    setForm(EMPTY);
+    setFormError('');
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setFormError('');
 
     if (!form.title.trim()) {
-      setError('Title is required.');
+      setFormError('Title is required.');
+      return;
+    }
+    if (form.title.trim().length > 100) {
+      setFormError('Title must be 100 characters or less.');
       return;
     }
 
@@ -89,145 +142,92 @@ export default function Tasks() {
       result = await supabase.from('tasks').insert({ ...payload, created_by: user.id });
     }
 
-    if (result.error) {
-      setError(result.error.message);
-    } else {
-      setSuccess(editingId ? 'Task updated!' : 'Task added!');
-      setForm(EMPTY);
-      setEditingId(null);
-      loadTasks();
-    }
     setSaving(false);
-  }
-
-  function startEdit(task) {
-    setEditingId(task.id);
-    setForm({
-      title: task.title,
-      description: task.description ?? '',
-      status: task.status,
-      priority: task.priority,
-      due_date: task.due_date ?? '',
-      department_id: task.department_id ?? '',
-      category_id: task.category_id ?? '',
-    });
-    setError('');
-    setSuccess('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function cancelEdit() {
-    setEditingId(null);
-    setForm(EMPTY);
-  }
-
-  async function handleDelete(task) {
-    if (!window.confirm(`Delete "${task.title}"?`)) return;
-    const { error } = await supabase.from('tasks').delete().eq('id', task.id);
-    if (error) setError(error.message);
-    else {
-      setSuccess('Task deleted.');
-      loadTasks();
+    if (result.error) {
+      setFormError(result.error.message);
+      return;
     }
+    showToast(editingId ? 'Task updated successfully.' : 'Task added successfully.');
+    closeModal();
+    loadTasks();
   }
 
-  const box = { border: '1px solid #ddd', borderRadius: 8, padding: 16, marginTop: 16 };
-  const input = { width: '100%', padding: 8, boxSizing: 'border-box' };
+  async function confirmDelete() {
+    const { error } = await supabase.from('tasks').delete().eq('id', deleteTarget.id);
+    if (error) setError(error.message);
+    else showToast('Task deleted.');
+    setDeleteTarget(null);
+    loadTasks();
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const isLate = (t) =>
+    t.status !== 'done' && t.status !== 'cancelled' && t.due_date && t.due_date < today;
 
   return (
-    <div style={{ padding: 16, maxWidth: 900, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>Tasks</h2>
-        <Link to="/dashboard">Back to Dashboard</Link>
+    <>
+      <div className="page-head">
+        <div>
+          <h2 className="page-title">Tasks</h2>
+          <p className="page-sub">Manage all school office tasks in one place.</p>
+        </div>
+        <button onClick={openAdd}>+ New Task</button>
       </div>
 
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
-      {success && <p style={{ color: 'green' }}>{success}</p>}
+      {error && <p className="error-text">{error}</p>}
 
-      <form onSubmit={handleSubmit} style={box}>
-        <h3 style={{ marginTop: 0 }}>{editingId ? 'Edit Task' : 'Add Task'}</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-          <input style={input} name="title" placeholder="Title *" value={form.title} onChange={handleChange} />
-          <input style={input} type="date" name="due_date" value={form.due_date} onChange={handleChange} />
-          <select style={input} name="status" value={form.status} onChange={handleChange}>
-            <option value="pending">Pending</option>
-            <option value="in_progress">In Progress</option>
-            <option value="done">Done</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-          <select style={input} name="priority" value={form.priority} onChange={handleChange}>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
-          <select style={input} name="department_id" value={form.department_id} onChange={handleChange}>
-            <option value="">Department (none)</option>
-            {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-          <select style={input} name="category_id" value={form.category_id} onChange={handleChange}>
-            <option value="">Category (none)</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </div>
-        <textarea
-          style={{ ...input, marginTop: 12 }}
-          name="description"
-          placeholder="Description"
-          rows={3}
-          value={form.description}
-          onChange={handleChange}
-        />
-        <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
-          <button type="submit" disabled={saving}>
-            {saving ? 'Saving...' : editingId ? 'Update Task' : 'Add Task'}
-          </button>
-          {editingId && <button type="button" onClick={cancelEdit}>Cancel</button>}
-        </div>
-      </form>
-
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
+      <div className="toolbar">
         <input
-          style={{ ...input, flex: 2, minWidth: 200 }}
-          placeholder="Search by title..."
+          className="tb-search"
+          placeholder="🔍 Search by title..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
-          style={{ ...input, flex: 1, minWidth: 150 }}
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="all">All statuses</option>
           <option value="pending">Pending</option>
           <option value="in_progress">In Progress</option>
           <option value="done">Done</option>
           <option value="cancelled">Cancelled</option>
         </select>
+        <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
+          <option value="all">All priorities</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
+          <option value="all">All departments</option>
+          {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
       </div>
 
-      {loading ? (
-        <p>Loading...</p>
-      ) : tasks.length === 0 ? (
-        <p>No tasks found.</p>
-      ) : (
-        tasks.map((t) => (
-          <div key={t.id} style={box}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-              <strong>{t.title}</strong>
-              <span>{t.status} | {t.priority}</span>
-            </div>
-            {t.description && <p style={{ margin: '8px 0' }}>{t.description}</p>}
-            <small>
-              {t.departments?.name ?? 'No department'} | {t.categories?.name ?? 'No category'}
-              {t.due_date ? ` | Due: ${t.due_date}` : ''}
-            </small>
-            <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
-              <button onClick={() => startEdit(t)}>Edit</button>
-              <button onClick={() => handleDelete(t)}>Delete</button>
-            </div>
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
+      <div className="panel" style={{ marginTop: 14 }}>
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Department</th>
+                <th>Category</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Priority</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && <tr><td colSpan="7">Loading...</td></tr>}
+              {!loading && tasks.length === 0 && (
+                <tr><td colSpan="7" className="empty">No tasks found.</td></tr>
+              )}
+              {!loading && tasks.map((t) => (
+                <tr key={t.id}>
+                  <td>
+                    <div className="t-title">{t.title}</div>
+                    {t.description && <div className="t-desc">{t.description}</div>}
+                  </td>
+                  <td>{t.departments?.name ?? '—'}</td>
+                  <td>{t.categories?.name ?? '—'}</td>
+                  <td className={isLate(t) ? 'due-late' : ''}>{t.due_date ?? '—'}</td>
+                  <td><span className={`badge ${t.status}`}>{STATUS_LABEL[t.status]}</s
