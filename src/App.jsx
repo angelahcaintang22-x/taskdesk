@@ -3,6 +3,7 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Tasks from './pages/Tasks';
 import ProtectedRoute from './components/ProtectedRoute';
+import Layout from './components/Layout';
 
 export default function App() {
   return (
@@ -10,18 +11,18 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/login" />} />
         <Route path="/login" element={<Login />} />
-        <Route
-          path="/dashboard"
-          element={<ProtectedRoute><Dashboard /></ProtectedRoute>}
-        />
+
+        <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/tasks" element={<Tasks />} />
+        </Route>
+
         <Route
           path="/admin"
-          element={<ProtectedRoute requiredRole="admin"><Dashboard /></ProtectedRoute>}
-        />
-        <Route
-          path="/tasks"
-          element={<ProtectedRoute><Tasks /></ProtectedRoute>}
-        />
+          element={<ProtectedRoute requiredRole="admin"><Layout /></ProtectedRoute>}
+        >
+          <Route index element={<Dashboard />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );
