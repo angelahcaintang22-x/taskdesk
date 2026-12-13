@@ -414,3 +414,26 @@ table.data tr:last-child td { border-bottom: none; }
 .chart-center b { font-size: 30px; line-height: 1; }
 .chart-center span { color: var(--muted); font-size: 12px; }
 .legend-row { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; margin-top: 8px; }
+/* Polish */
+body {
+  background: linear-gradient(180deg, #eef2ff 0%, #f3f4f8 300px);
+}
+
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+button {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+button:hover {
+  transform: translateY(-1px);
+}
+
+div[style*="border"] {
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+div[style*="border"]:hover {
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.15);
+}
