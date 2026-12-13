@@ -230,4 +230,98 @@ export default function Tasks() {
                   <td>{t.departments?.name ?? '—'}</td>
                   <td>{t.categories?.name ?? '—'}</td>
                   <td className={isLate(t) ? 'due-late' : ''}>{t.due_date ?? '—'}</td>
-                  <td><span className={`badge ${t.status}`}>{STATUS_LABEL[t.status]}</s
+                  <td><span className={`badge ${t.status}`}>{STATUS_LABEL[t.status]}</span></td>
+                  <td><span className={`badge ${t.priority}`}>{t.priority}</span></td>
+                  <td>
+                    <div className="actions">
+                      <button className="btn-sm btn-ghost" onClick={() => openEdit(t)}>Edit</button>
+                      <button className="btn-sm btn-danger" onClick={() => setDeleteTarget(t)}>Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!loading && <div className="count-note">Showing {tasks.length} task(s)</div>}
+      </div>
+
+      {modalOpen && (
+        <div className="modal-backdrop" onClick={closeModal}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>{editingId ? 'Edit Task' : 'New Task'}</h3>
+            {formError && <p className="error-text">{formError}</p>}
+            <form onSubmit={handleSubmit}>
+              <label>Title *</label>
+              <input name="title" value={form.title} onChange={handleChange} placeholder="e.g. Print grade reports" />
+
+              <label>Description</label>
+              <textarea name="description" rows={3} value={form.description} onChange={handleChange} />
+
+              <div className="form-grid">
+                <div>
+                  <label>Status</label>
+                  <select name="status" value={form.status} onChange={handleChange}>
+                    <option value="pending">Pending</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="done">Done</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Priority</label>
+                  <select name="priority" value={form.priority} onChange={handleChange}>
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Department</label>
+                  <select name="department_id" value={form.department_id} onChange={handleChange}>
+                    <option value="">None</option>
+                    {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label>Category</label>
+                  <select name="category_id" value={form.category_id} onChange={handleChange}>
+                    <option value="">None</option>
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <label>Due Date</label>
+              <input type="date" name="due_date" value={form.due_date} onChange={handleChange} />
+
+              <div className="modal-actions">
+                <button type="button" className="btn-ghost" onClick={closeModal}>Cancel</button>
+                <button type="submit" disabled={saving}>
+                  {saving ? 'Saving...' : editingId ? 'Update Task' : 'Add Task'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="modal-backdrop" onClick={() => setDeleteTarget(null)}>
+          <div className="modal small" onClick={(e) => e.stopPropagation()}>
+            <h3>Delete task?</h3>
+            <p>
+              Are you sure you want to delete <b>{deleteTarget.title}</b>? This cannot be undone.
+            </p>
+            <div className="modal-actions">
+              <button className="btn-ghost" onClick={() => setDeleteTarget(null)}>Cancel</button>
+              <button className="btn-danger" onClick={confirmDelete}>Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+    </>
+  );
+}
