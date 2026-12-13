@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, ListChecks, LogOut, ClipboardList } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 export default function Layout() {
@@ -32,14 +33,18 @@ export default function Layout() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-logo">📋</div>
+          <div className="brand-logo"><ClipboardList size={20} color="#fff" /></div>
           TaskDesk
         </div>
 
         <nav className="side-nav">
           <div className="side-label">Menu</div>
-          <NavLink to="/dashboard" className={linkClass}>📊 Dashboard</NavLink>
-          <NavLink to="/tasks" className={linkClass}>✅ Tasks</NavLink>
+          <NavLink to="/dashboard" className={linkClass}>
+            <LayoutDashboard size={18} /> Dashboard
+          </NavLink>
+          <NavLink to="/tasks" className={linkClass}>
+            <ListChecks size={18} /> Tasks
+          </NavLink>
         </nav>
 
         <div className="side-user">
@@ -50,7 +55,10 @@ export default function Layout() {
               {profile && <span className={`badge role-${profile.role}`}>{profile.role}</span>}
             </div>
           </div>
-          <button className="btn-logout" onClick={logout}>Log Out</button>
+          <button className="btn-logout" onClick={logout}>
+            <LogOut size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />
+            Log Out
+          </button>
         </div>
       </aside>
 

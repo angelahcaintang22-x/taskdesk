@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+} from 'recharts';
+import {
+  ClipboardList, Clock, Loader, CheckCircle, AlertTriangle, TrendingUp, Plus,
+} from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const SEGMENTS = [
@@ -7,12 +14,6 @@ const SEGMENTS = [
   { key: 'in_progress', label: 'In Progress', color: '#3b82f6' },
   { key: 'done', label: 'Done', color: '#10b981' },
   { key: 'cancelled', label: 'Cancelled', color: '#9ca3af' },
-];
-
-const PRIORITIES = [
-  { key: 'high', label: 'High', color: '#ef4444' },
-  { key: 'medium', label: 'Medium', color: '#f59e0b' },
-  { key: 'low', label: 'Low', color: '#9ca3af' },
 ];
 
 const STATUS_LABEL = {
@@ -61,53 +62,58 @@ export default function Dashboard() {
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const today = new Date().toISOString().slice(0, 10);
   const isOpen = (t) => t.status !== 'done' && t.status !== 'cancelled';
+  const openTasks = tasks.filter(isOpen).length;
   const overdue = tasks.filter((t) => isOpen(t) && t.due_date && t.due_date < today).length;
   const percent = total ? Math.round(((counts.done ?? 0) / total) * 100) : 0;
   const firstName = profile?.full_name?.split(' ')[0] ?? '';
   const recent = tasks.slice(0, 6);
 
-  let acc = 0;
-  const stops = SEGMENTS.map((s) => {
-    const pct = total ? ((counts[s.key] ?? 0) / total) * 100 : 0;
-    const from = acc;
-    acc += pct;
-    return `${s.color} ${from}% ${acc}%`;
+  const dateText = new Date().toLocaleDateString('en-US', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   });
-  const donut = total ? `conic-gradient(${stops.join(', ')})` : '#e5e7eb';
 
-  const priorityCount = (k) => tasks.filter((t) => t.priority === k).length;
+  const statusData = SEGMENTS.map((s) => ({
+    name: s.label, value: counts[s.key] ?? 0, color: s.color,
+  }));
+
+  const deptMap = {};
+  tasks.forEach((t) => {
+    const name = t.departments?.name ?? 'No department';
+    deptMap[name] = (deptMap[name] ?? 0) + 1;
+  });
+  const deptData = Object.entries(deptMap).map(([name, value]) => ({ name, value }));
 
   const kpis = [
-    { label: 'Total Tasks', value: total, icon: '📋', bg: 'bg-indigo' },
-    { label: 'Pending', value: counts.pending ?? 0, icon: '⏳', bg: 'bg-amber' },
-    { label: 'In Progress', value: counts.in_progress ?? 0, icon: '🚀', bg: 'bg-blue' },
-    { label: 'Completed', value: counts.done ?? 0, icon: '✅', bg: 'bg-green' },
-    { label: 'Overdue', value: overdue, icon: '⚠️', bg: 'bg-red' },
-    { label: 'Completion Rate', value: `${percent}%`, icon: '📈', bg: 'bg-purple' },
+    { label: 'Total Tasks', value: total, Icon: ClipboardList, color: '#4f46e5', bg: '#eef2ff' },
+    { label: 'Pending', value: counts.pending ?? 0, Icon: Clock, color: '#d97706', bg: '#fef3c7' },
+    { label: 'In Progress', value: counts.in_progress ?? 0, Icon: Loader, color: '#2563eb', bg: '#dbeafe' },
+    { label: 'Completed', value: counts.done ?? 0, Icon: CheckCircle, color: '#059669', bg: '#d1fae5' },
+    { label: 'Overdue', value: overdue, Icon: AlertTriangle, color: '#dc2626', bg: '#fee2e2' },
+    { label: 'Completion Rate', value: `${percent}%`, Icon: TrendingUp, color: '#7c3aed', bg: '#ede9fe' },
   ];
 
   return (
     <>
-      <div className="page-head">
+      <div className="banner">
         <div>
-          <h2 className="page-title">
-            {profile?.role === 'admin' ? 'Admin Dashboard' : 'Dashboard'}
-          </h2>
-          <p className="page-sub">Welcome back, {firstName} 👋 Here is your school office task summary.</p>
+          <h2>Good day, {firstName}!</h2>
+          <p>{dateText} • You have {openTasks} open task(s) and {overdue} overdue.</p>
         </div>
-        <Link to="/tasks" className="btn-link">+ New Task</Link>
+        <Link to="/tasks" className="banner-btn"><Plus size={16} /> New Task</Link>
       </div>
 
       {error && <p className="error-text">{error}</p>}
       {loading && <p>Loading...</p>}
 
       <div className="kpi-grid">
-        {kpis.map((k) => (
-          <div className="kpi" key={k.label}>
-            <div className={`kpi-icon ${k.bg}`}>{k.icon}</div>
+        {kpis.map(({ label, value, Icon, color, bg }) => (
+          <div className="kpi" key={label}>
+            <div className="kpi-icon" style={{ background: bg }}>
+              <Icon size={22} color={color} />
+            </div>
             <div>
-              <div className="num">{k.value}</div>
-              <div className="lbl">{k.label}</div>
+              <div className="num">{value}</div>
+              <div className="lbl">{label}</div>
             </div>
           </div>
         ))}
@@ -116,38 +122,51 @@ export default function Dashboard() {
       <div className="grid-2">
         <div className="panel">
           <h3>Tasks by Status</h3>
-          <div className="donut-wrap">
-            <div className="donut" style={{ background: donut }}>
-              <div className="donut-hole">
-                <b>{total}</b>
-                <span>tasks</span>
+          <div className="chart-box">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={statusData}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={65}
+                  outerRadius={95}
+                  paddingAngle={2}
+                  stroke="none"
+                >
+                  {statusData.map((d) => <Cell key={d.name} fill={d.color} />)}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="chart-center">
+              <b>{total}</b>
+              <span>tasks</span>
+            </div>
+          </div>
+          <div className="legend-row">
+            {statusData.map((d) => (
+              <div className="legend-item" key={d.name}>
+                <span className="dot" style={{ background: d.color }} />
+                {d.name}: <b>{d.value}</b>
               </div>
-            </div>
-            <div className="legend">
-              {SEGMENTS.map((s) => (
-                <div className="legend-item" key={s.key}>
-                  <span className="dot" style={{ background: s.color }} />
-                  {s.label}: <b>{counts[s.key] ?? 0}</b>
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
         </div>
 
         <div className="panel">
-          <h3>Tasks by Priority</h3>
-          {PRIORITIES.map((p) => {
-            const n = priorityCount(p.key);
-            const w = tasks.length ? (n / tasks.length) * 100 : 0;
-            return (
-              <div className="bar-row" key={p.key}>
-                <div className="bar-label"><span>{p.label}</span><b>{n}</b></div>
-                <div className="bar-track">
-                  <div className="bar-fill" style={{ width: `${w}%`, background: p.color }} />
-                </div>
-              </div>
-            );
-          })}
+          <h3>Tasks by Department</h3>
+          <div className="chart-box">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={deptData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef0f4" />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <Tooltip />
+                <Bar dataKey="value" name="Tasks" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
@@ -169,7 +188,7 @@ export default function Dashboard() {
             </thead>
             <tbody>
               {recent.length === 0 && !loading && (
-                <tr><td colSpan="5">No tasks yet.</td></tr>
+                <tr><td colSpan="5" className="empty">No tasks yet.</td></tr>
               )}
               {recent.map((t) => {
                 const late = isOpen(t) && t.due_date && t.due_date < today;
