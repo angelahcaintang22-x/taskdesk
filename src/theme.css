@@ -379,6 +379,54 @@ table.data tr:last-child td { border-bottom: none; }
 .chart-center span { color: var(--muted); font-size: 12px; }
 .legend-row { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; margin-top: 8px; }
 
+/* ===== ASSIGNEES ===== */
+.muted { color: var(--muted); font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip {
+  background: #e1ebf3;
+  color: #3f6483;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.assign-list {
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.modal .check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0ebe2;
+  cursor: pointer;
+}
+.modal .check-row:last-child { border-bottom: none; }
+.modal .check-row:hover { background: #f6f3ec; }
+.check-row input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px;
+  padding: 0 !important;
+  margin: 0;
+  flex-shrink: 0;
+}
+.check-row small { display: block; color: var(--muted); font-weight: 400; }
+
+/* ===== TABLE FIX ===== */
+table.data { min-width: 1100px !important; }
+table.data th,
+table.data td { white-space: nowrap !important; }
+table.data td:first-child,
+table.data th:first-child { white-space: normal !important; min-width: 260px; }
+table.data .badge,
+table.data .chip { white-space: nowrap !important; display: inline-block; }
+.actions { flex-wrap: nowrap !important; }
+
 /* ===== MOBILE ===== */
 @media (max-width: 820px) {
   .app-shell { flex-direction: column; }

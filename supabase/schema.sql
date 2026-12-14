@@ -37,7 +37,7 @@ CREATE TABLE public.tasks (
   priority       TEXT NOT NULL DEFAULT 'medium'
                  CHECK (priority IN ('low', 'medium', 'high')),
   due_date       DATE,
-  created_by     UUID REFERENCES public.profiles(id) ON DELETE RESTRICT,
+  created_by     UUID NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
   department_id  BIGINT REFERENCES public.departments(id) ON DELETE RESTRICT,
   category_id    BIGINT REFERENCES public.categories(id) ON DELETE RESTRICT,
   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -109,6 +109,9 @@ SELECT status, count(*) AS total_count
 FROM tasks
 GROUP BY status;
 
+-- Make the view obey the caller's Row Level Security policies
+ALTER VIEW public.dashboard_task_summary SET (security_invoker = true);
+
 -- ---------------------------------------------------------------------
 -- 5. ROW LEVEL SECURITY (enabled on every table)
 -- ---------------------------------------------------------------------
@@ -121,6 +124,8 @@ ALTER TABLE public.task_assignees  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.task_comments   ENABLE ROW LEVEL SECURITY;
 
 -- ---- profiles ----
+-- No INSERT policy on purpose: rows are created only by the
+-- handle_new_user() trigger (SECURITY DEFINER), never from the browser.
 CREATE POLICY "profiles select own or admin" ON public.profiles FOR SELECT
   USING (auth.uid() = id OR public.is_admin());
 CREATE POLICY "profiles update own" ON public.profiles FOR UPDATE
@@ -178,6 +183,8 @@ CREATE POLICY "assignees delete admin" ON public.task_assignees FOR DELETE
   USING (public.is_admin());
 
 -- ---- task_comments ----
+-- The EXISTS subquery follows the "tasks select" policy, so a user sees
+-- comments only on tasks they can already view.
 CREATE POLICY "comments select" ON public.task_comments FOR SELECT
   USING (
     user_id = auth.uid()
