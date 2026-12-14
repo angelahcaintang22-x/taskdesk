@@ -10,10 +10,10 @@ import {
 import { supabase } from '../lib/supabase';
 
 const SEGMENTS = [
-  { key: 'pending', label: 'Pending', color: '#f59e0b' },
-  { key: 'in_progress', label: 'In Progress', color: '#3b82f6' },
-  { key: 'done', label: 'Done', color: '#10b981' },
-  { key: 'cancelled', label: 'Cancelled', color: '#9ca3af' },
+  { key: 'pending', label: 'Pending', color: '#d4a85f' },
+  { key: 'in_progress', label: 'In Progress', color: '#7fa3bf' },
+  { key: 'done', label: 'Done', color: '#6b8f71' },
+  { key: 'cancelled', label: 'Cancelled', color: '#b8b2a6' },
 ];
 
 const STATUS_LABEL = {
@@ -84,12 +84,12 @@ export default function Dashboard() {
   const deptData = Object.entries(deptMap).map(([name, value]) => ({ name, value }));
 
   const kpis = [
-    { label: 'Total Tasks', value: total, Icon: ClipboardList, color: '#4f46e5', bg: '#eef2ff' },
-    { label: 'Pending', value: counts.pending ?? 0, Icon: Clock, color: '#d97706', bg: '#fef3c7' },
-    { label: 'In Progress', value: counts.in_progress ?? 0, Icon: Loader, color: '#2563eb', bg: '#dbeafe' },
-    { label: 'Completed', value: counts.done ?? 0, Icon: CheckCircle, color: '#059669', bg: '#d1fae5' },
-    { label: 'Overdue', value: overdue, Icon: AlertTriangle, color: '#dc2626', bg: '#fee2e2' },
-    { label: 'Completion Rate', value: `${percent}%`, Icon: TrendingUp, color: '#7c3aed', bg: '#ede9fe' },
+    { label: 'Total Tasks', value: total, Icon: ClipboardList, color: '#587a5e', bg: '#e4eee5' },
+    { label: 'Pending', value: counts.pending ?? 0, Icon: Clock, color: '#b98a3e', bg: '#f6ead7' },
+    { label: 'In Progress', value: counts.in_progress ?? 0, Icon: Loader, color: '#4f7a99', bg: '#e1ebf3' },
+    { label: 'Completed', value: counts.done ?? 0, Icon: CheckCircle, color: '#4f7a56', bg: '#dfeee1' },
+    { label: 'Overdue', value: overdue, Icon: AlertTriangle, color: '#b5605f', bg: '#f6e1e0' },
+    { label: 'Completion Rate', value: `${percent}%`, Icon: TrendingUp, color: '#8a6d9b', bg: '#ece8f3' },
   ];
 
   return (
@@ -159,11 +159,11 @@ export default function Dashboard() {
           <div className="chart-box">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={deptData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef0f4" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ece8e1" />
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                 <Tooltip />
-                <Bar dataKey="value" name="Tasks" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="value" name="Tasks" fill="#6b8f71" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
