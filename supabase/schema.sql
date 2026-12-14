@@ -156,8 +156,8 @@ CREATE POLICY "tasks select" ON public.tasks FOR SELECT
   USING (
     created_by = auth.uid()
     OR public.is_admin()
-    OR EXISTS (SELECT 1 FROM public.task_assignees ta
-               WHERE ta.task_id = tasks.id AND ta.user_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.task_assignees a
+               WHERE a.task_id = tasks.id AND a.user_id = auth.uid())
   );
 CREATE POLICY "tasks insert" ON public.tasks FOR INSERT
   WITH CHECK (created_by = auth.uid());
@@ -182,15 +182,12 @@ CREATE POLICY "comments select" ON public.task_comments FOR SELECT
   USING (
     user_id = auth.uid()
     OR public.is_admin()
-    OR EXISTS (SELECT 1 FROM public.tasks t
-               WHERE t.id = task_comments.task_id AND t.created_by = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.tasks t WHERE t.id = task_comments.task_id)
   );
 CREATE POLICY "comments insert" ON public.task_comments FOR INSERT
   WITH CHECK (
     user_id = auth.uid()
-    AND EXISTS (SELECT 1 FROM public.tasks t
-                WHERE t.id = task_comments.task_id
-                  AND (t.created_by = auth.uid() OR public.is_admin()))
+    AND EXISTS (SELECT 1 FROM public.tasks t WHERE t.id = task_comments.task_id)
   );
 CREATE POLICY "comments update own or admin" ON public.task_comments FOR UPDATE
   USING (user_id = auth.uid() OR public.is_admin())
