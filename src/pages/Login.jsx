@@ -50,29 +50,42 @@ export default function Login() {
           align-items: center;
           justify-content: center;
           padding: 16px;
-          background: linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 100%);
-          font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+          background: linear-gradient(135deg, #eef3ee 0%, #faf7f2 55%, #f6ebe6 100%);
+          font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
         }
         .auth-card {
           width: 100%;
-          max-width: 380px;
-          background: #ffffff;
-          padding: 32px 28px;
-          border-radius: 16px;
-          box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+          max-width: 400px;
+          background: #fffdf9;
+          padding: 38px 32px;
+          border-radius: 24px;
+          border: 1px solid #e8e2d8;
+          box-shadow: 0 18px 44px rgba(47, 62, 70, 0.10);
           box-sizing: border-box;
+        }
+        .auth-logo {
+          width: 52px;
+          height: 52px;
+          margin: 0 auto 14px;
+          border-radius: 16px;
+          background: linear-gradient(135deg, #6b8f71, #a3bda7);
+          display: grid;
+          place-items: center;
+          font-size: 26px;
         }
         .auth-card h2 {
           margin: 0 0 4px;
           text-align: center;
-          font-size: 1.6rem;
-          color: #0f172a;
+          font-family: 'Playfair Display', Georgia, serif;
+          font-size: 1.9rem;
+          font-weight: 600;
+          color: #2f3e46;
         }
         .auth-sub {
-          margin: 0 0 20px;
+          margin: 0 0 24px;
           text-align: center;
-          color: #64748b;
-          font-size: 0.9rem;
+          color: #7a8a85;
+          font-size: 0.92rem;
         }
         .auth-form {
           display: flex;
@@ -82,61 +95,46 @@ export default function Login() {
         .auth-form input {
           width: 100%;
           box-sizing: border-box;
-          padding: 11px 12px;
-          border: 1px solid #cbd5e1;
-          border-radius: 8px;
-          font-size: 1rem;
-          outline: none;
-          transition: border-color 0.15s, box-shadow 0.15s;
-        }
-        .auth-form input:focus {
-          border-color: #4f46e5;
-          box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+          font-size: 0.95rem;
         }
         .auth-btn {
-          padding: 11px;
-          border: none;
-          border-radius: 8px;
-          background: #4f46e5;
-          color: #ffffff;
-          font-size: 1rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: background 0.15s;
+          margin-top: 4px;
+          padding: 12px;
+          width: 100%;
         }
-        .auth-btn:hover:not(:disabled) { background: #4338ca; }
-        .auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .auth-msg {
-          margin: 14px 0 0;
-          padding: 10px 12px;
-          border-radius: 8px;
+          margin: 16px 0 0;
+          padding: 10px 14px;
+          border-radius: 12px;
           font-size: 0.9rem;
         }
-        .auth-msg.error { background: #fee2e2; color: #b91c1c; }
-        .auth-msg.ok { background: #dcfce7; color: #166534; }
+        .auth-msg.error { background: #f6e1e0; color: #8f3f3e; }
+        .auth-msg.ok { background: #dfeee1; color: #3d6345; }
         .auth-switch {
-          margin: 18px 0 0;
+          margin: 20px 0 0;
           text-align: center;
-          color: #64748b;
+          color: #7a8a85;
           font-size: 0.9rem;
         }
         .auth-link {
           background: none;
           border: none;
+          box-shadow: none;
           padding: 0;
-          color: #4f46e5;
+          color: #587a5e;
           font-weight: 600;
           font-size: inherit;
           cursor: pointer;
         }
-        .auth-link:hover { text-decoration: underline; }
+        .auth-link:hover { background: none; box-shadow: none; text-decoration: underline; }
       `}</style>
 
       <div className="auth-page">
         <div className="auth-card">
+          <div className="auth-logo">✓</div>
           <h2>{isSignUp ? 'Create Account' : 'Welcome Back'}</h2>
           <p className="auth-sub">
-            {isSignUp ? 'Sign up to get started' : 'Log in to your account'}
+            {isSignUp ? 'Sign up to get started with TaskDesk' : 'Log in to your TaskDesk account'}
           </p>
 
           <form onSubmit={handleSubmit} className="auth-form">
