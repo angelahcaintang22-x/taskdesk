@@ -23,6 +23,10 @@ export default function Tasks() {
   const [departments, setDepartments] = useState([]);
   const [categories, setCategories] = useState([]);
 
+  const [userId, setUserId] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [users, setUsers] = useState([]);
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
@@ -32,6 +36,11 @@ export default function Tasks() {
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const [assignTarget, setAssignTarget] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [savingAssign, setSavingAssign] = useState(false);
+  const [assignError, setAssignError] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -48,7 +57,7 @@ export default function Tasks() {
     setLoading(true);
     let query = supabase
       .from('tasks')
-      .select('*, departments(name), categories(name)')
+      .select('*, departments(name), categories(name), task_assignees(user_id, profiles(full_name))')
       .order('created_at', { ascending: false });
 
     if (search.trim()) query = query.ilike('title', `%${search.trim()}%`);
@@ -63,13 +72,31 @@ export default function Tasks() {
   }
 
   useEffect(() => {
-    async function loadLists() {
+    async function init() {
       const { data: d } = await supabase.from('departments').select('id, name').order('name');
       const { data: c } = await supabase.from('categories').select('id, name').order('name');
       setDepartments(d ?? []);
       setCategories(c ?? []);
+
+      const { data: { user } } = await supabase.auth.getUser();
+      setUserId(user.id);
+      const { data: me } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+      const admin = me?.role === 'admin';
+      setIsAdmin(admin);
+
+      if (admin) {
+        const { data: u } = await supabase
+          .from('profiles')
+          .select('id, full_name, email')
+          .order('full_name');
+        setUsers(u ?? []);
+      }
     }
-    loadLists();
+    init();
   }, []);
 
   useEffect(() => {
@@ -138,8 +165,7 @@ export default function Tasks() {
     if (editingId) {
       result = await supabase.from('tasks').update(payload).eq('id', editingId);
     } else {
-      const { data: { user } } = await supabase.auth.getUser();
-      result = await supabase.from('tasks').insert({ ...payload, created_by: user.id });
+      result = await supabase.from('tasks').insert({ ...payload, created_by: userId });
     }
 
     setSaving(false);
@@ -160,9 +186,60 @@ export default function Tasks() {
     loadTasks();
   }
 
+  function openAssign(task) {
+    setAssignTarget(task);
+    setSelectedIds(task.task_assignees.map((a) => a.user_id));
+    setAssignError('');
+  }
+
+  function toggleUser(id) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
+  async function saveAssign() {
+    const current = assignTarget.task_assignees.map((a) => a.user_id);
+    const toAdd = selectedIds.filter((id) => !current.includes(id));
+    const toRemove = current.filter((id) => !selectedIds.includes(id));
+
+    setSavingAssign(true);
+    setAssignError('');
+
+    if (toRemove.length > 0) {
+      const { error } = await supabase
+        .from('task_assignees')
+        .delete()
+        .eq('task_id', assignTarget.id)
+        .in('user_id', toRemove);
+      if (error) {
+        setAssignError(error.message);
+        setSavingAssign(false);
+        return;
+      }
+    }
+
+    if (toAdd.length > 0) {
+      const { error } = await supabase
+        .from('task_assignees')
+        .insert(toAdd.map((uid) => ({ task_id: assignTarget.id, user_id: uid })));
+      if (error) {
+        setAssignError(error.message);
+        setSavingAssign(false);
+        return;
+      }
+    }
+
+    setSavingAssign(false);
+    setAssignTarget(null);
+    showToast('Assignees updated.');
+    loadTasks();
+  }
+
   const today = new Date().toISOString().slice(0, 10);
   const isLate = (t) =>
     t.status !== 'done' && t.status !== 'cancelled' && t.due_date && t.due_date < today;
+  const canManage = (t) => isAdmin || t.created_by === userId;
 
   return (
     <>
@@ -210,6 +287,7 @@ export default function Tasks() {
                 <th>Task</th>
                 <th>Department</th>
                 <th>Category</th>
+                <th>Assigned To</th>
                 <th>Due Date</th>
                 <th>Status</th>
                 <th>Priority</th>
@@ -217,9 +295,9 @@ export default function Tasks() {
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan="7">Loading...</td></tr>}
+              {loading && <tr><td colSpan="8">Loading...</td></tr>}
               {!loading && tasks.length === 0 && (
-                <tr><td colSpan="7" className="empty">No tasks found.</td></tr>
+                <tr><td colSpan="8" className="empty">No tasks found.</td></tr>
               )}
               {!loading && tasks.map((t) => (
                 <tr key={t.id}>
@@ -229,13 +307,33 @@ export default function Tasks() {
                   </td>
                   <td>{t.departments?.name ?? '—'}</td>
                   <td>{t.categories?.name ?? '—'}</td>
+                  <td>
+                    {t.task_assignees?.length ? (
+                      <div className="chips">
+                        {t.task_assignees.map((a) => (
+                          <span className="chip" key={a.user_id}>
+                            {a.profiles?.full_name ?? 'User'}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="muted">Unassigned</span>
+                    )}
+                  </td>
                   <td className={isLate(t) ? 'due-late' : ''}>{t.due_date ?? '—'}</td>
                   <td><span className={`badge ${t.status}`}>{STATUS_LABEL[t.status]}</span></td>
                   <td><span className={`badge ${t.priority}`}>{t.priority}</span></td>
                   <td>
                     <div className="actions">
-                      <button className="btn-sm btn-ghost" onClick={() => openEdit(t)}>Edit</button>
-                      <button className="btn-sm btn-danger" onClick={() => setDeleteTarget(t)}>Delete</button>
+                      {isAdmin && (
+                        <button className="btn-sm" onClick={() => openAssign(t)}>Assign</button>
+                      )}
+                      {canManage(t) && (
+                        <>
+                          <button className="btn-sm btn-ghost" onClick={() => openEdit(t)}>Edit</button>
+                          <button className="btn-sm btn-danger" onClick={() => setDeleteTarget(t)}>Delete</button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -302,6 +400,37 @@ export default function Tasks() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {assignTarget && (
+        <div className="modal-backdrop" onClick={() => setAssignTarget(null)}>
+          <div className="modal small" onClick={(e) => e.stopPropagation()}>
+            <h3>Assign task</h3>
+            <p className="muted" style={{ marginTop: 0 }}>{assignTarget.title}</p>
+            {assignError && <p className="error-text">{assignError}</p>}
+            <div className="assign-list">
+              {users.map((u) => (
+                <label className="check-row" key={u.id}>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(u.id)}
+                    onChange={() => toggleUser(u.id)}
+                  />
+                  <span>
+                    <b>{u.full_name}</b>
+                    <small>{u.email}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <div className="modal-actions">
+              <button className="btn-ghost" onClick={() => setAssignTarget(null)}>Cancel</button>
+              <button onClick={saveAssign} disabled={savingAssign}>
+                {savingAssign ? 'Saving...' : 'Save Assignees'}
+              </button>
+            </div>
           </div>
         </div>
       )}
